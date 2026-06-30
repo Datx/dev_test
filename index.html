@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Notas Claude</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1f2937">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>Notas Claude <button id="cfgBtn" aria-label="Ajustes">⚙️</button></header>
+  <main id="chat"></main>
+  <form id="form">
+    <input id="msg" autocomplete="off" placeholder="Escribe o pregunta algo…">
+    <button type="submit">➤</button>
+  </form>
+
+  <dialog id="cfg">
+    <form method="dialog">
+      <h3>Ajustes</h3>
+      <label>URL del backend<input id="cfgUrl" type="url"></label>
+      <label>Token<input id="cfgToken" type="text"></label>
+      <menu><button value="ok">Guardar</button></menu>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

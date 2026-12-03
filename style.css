@@ -1,37 +1,89 @@
+/* Estilo Carbon (IBM), tema oscuro Gray 100: esquinas rectas, capas grises, azul interactivo. */
+:root {
+  color-scheme: dark;
+  --background: #161616;
+  --layer-01: #262626;
+  --layer-02: #393939;
+  --layer-hover: #333333;
+  --border-subtle: #393939;
+  --border-strong: #6f6f6f;
+  --text-primary: #f4f4f4;
+  --text-secondary: #c6c6c6;
+  --text-placeholder: #6f6f6f;
+  --interactive: #0f62fe;
+  --interactive-hover: #0050e6;
+  --interactive-active: #002d9c;
+  --focus: #ffffff;
+}
+
 * { box-sizing: border-box; }
-:root { color-scheme: dark; }
-body { margin: 0; font-family: system-ui, sans-serif; display: flex; flex-direction: column;
-       height: 100dvh; background: #0b0b0c; color: #e5e7eb; }
-header { background: #111113; color: #f3f4f6; padding: 12px 16px; font-weight: 600;
-         border-bottom: 1px solid #222226;
-         display: flex; justify-content: space-between; align-items: center; }
-header button { background: none; border: none; color: #f3f4f6; font-size: 18px; }
-#chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.bubble { max-width: 80%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; line-height: 1.3; }
-.user { align-self: flex-end; background: #2563eb; color: #fff; }
-.bot  { align-self: flex-start; background: #18181b; border: 1px solid #2a2a2f; color: #e5e7eb; }
-.sys  { align-self: center; color: #8b8b94; font-size: 12px; }
-#form { display: flex; gap: 8px; padding: 8px; background: #111113; border-top: 1px solid #222226; }
-#msg { flex: 1; padding: 10px; border: 1px solid #2f2f35; border-radius: 20px; font-size: 16px;
-       background: #18181b; color: #f3f4f6; }
-#msg::placeholder { color: #6b6b74; }
-#msg:focus { outline: none; border-color: #2563eb; }
-#form button { width: 44px; border: none; background: #2563eb; color: #fff; border-radius: 50%; font-size: 18px; }
+body { margin: 0; display: flex; flex-direction: column; height: 100dvh;
+       font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+       background: var(--background); color: var(--text-primary); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+svg { width: 20px; height: 20px; fill: currentColor; display: block; }
 
-/* Respuesta en curso: spinner + texto de estado */
-.pending { display: flex; align-items: center; gap: 8px; color: #a1a1aa; }
+/* Encabezado tipo UI shell: 48 px, botones de ícono cuadrados */
+header { flex: none; height: 48px; display: flex; justify-content: space-between; align-items: center;
+         padding-left: 16px; background: var(--background); border-bottom: 1px solid var(--border-subtle); }
+.brand { font-size: 14px; letter-spacing: .1px; color: var(--text-primary); }
+.brand b { font-weight: 600; }
+.actions { display: flex; height: 100%; }
+header button { width: 48px; height: 48px; display: grid; place-items: center;
+                background: none; border: none; color: var(--text-primary); }
+header button:hover { background: var(--layer-hover); }
+header button:active { background: var(--layer-02); }
+
+/* Mensajes: tiles rectos */
+#chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.bubble { max-width: 85%; padding: 12px 16px; white-space: pre-wrap;
+          font-size: 16px; line-height: 1.5; letter-spacing: 0; }
+.user { align-self: flex-end; background: var(--layer-02); color: var(--text-primary); }
+.bot  { align-self: flex-start; background: var(--layer-01); color: var(--text-primary);
+        border-left: 2px solid var(--interactive); }
+.sys  { align-self: center; padding: 4px 0; color: var(--text-secondary);
+        font-size: 12px; line-height: 1.33; letter-spacing: .32px; }
+
+/* Barra de entrada: campo Carbon (fondo de capa + borde inferior) y botón primario cuadrado */
+#form { flex: none; display: flex; background: var(--layer-01); border-top: 1px solid var(--border-subtle);
+        padding-bottom: env(safe-area-inset-bottom); }
+#msg { flex: 1; min-width: 0; height: 48px; padding: 0 16px; font: inherit; font-size: 16px;
+       background: var(--layer-01); color: var(--text-primary);
+       border: none; border-bottom: 1px solid var(--border-strong); border-radius: 0; }
+#msg::placeholder { color: var(--text-placeholder); }
+#msg:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+#form button { flex: none; width: 48px; height: 48px; display: grid; place-items: center;
+               border: none; background: var(--interactive); color: #fff; }
+#form button:hover { background: var(--interactive-hover); }
+#form button:active { background: var(--interactive-active); }
+
+/* Respuesta en curso: loading pequeño + texto de estado */
+.pending { display: flex; align-items: center; gap: 12px; color: var(--text-secondary);
+           font-size: 14px; line-height: 1.29; letter-spacing: .16px; }
 .spinner { width: 16px; height: 16px; flex: none; border-radius: 50%;
-           border: 2px solid #3f3f46; border-top-color: #60a5fa;
-           animation: spin .8s linear infinite; }
+           border: 2px solid var(--layer-02); border-top-color: var(--interactive);
+           animation: spin .69s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.cancel { flex: none; margin-left: 4px; padding: 3px 10px; border-radius: 999px;
-          background: none; color: #f3f4f6; border: 1px solid #52525b; font-size: 13px; }
-.cancel:active { background: #27272a; }
+/* Botón terciario pequeño (32 px) */
+.cancel { flex: none; height: 32px; padding: 0 12px; margin-left: 4px; font-size: 14px;
+          background: none; color: var(--text-primary); border: 1px solid var(--text-primary); border-radius: 0; }
+.cancel:hover { background: var(--text-primary); color: var(--background); }
 
-dialog { background: #18181b; color: #e5e7eb; border: 1px solid #2a2a2f; border-radius: 12px; }
-dialog::backdrop { background: rgba(0, 0, 0, .6); }
-dialog label { display: block; margin: 8px 0; }
-dialog input { width: 100%; padding: 8px; background: #0b0b0c; color: #f3f4f6;
-               border: 1px solid #2f2f35; border-radius: 6px; }
-dialog menu { padding: 0; margin: 12px 0 0; text-align: right; }
-dialog menu button { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 6px 14px; }
+/* Ajustes: modal Carbon */
+dialog { width: min(92vw, 420px); padding: 0; border: none; border-radius: 0;
+         background: var(--layer-01); color: var(--text-primary); }
+dialog::backdrop { background: rgba(22, 22, 22, .7); }
+dialog form { padding: 16px 16px 0; }
+dialog h3 { margin: 0 0 16px; font-size: 20px; font-weight: 400; }
+dialog label { display: block; margin-bottom: 16px; font-size: 12px; letter-spacing: .32px;
+               color: var(--text-secondary); }
+dialog input { display: block; width: 100%; height: 40px; margin-top: 8px; padding: 0 16px;
+               font: inherit; font-size: 14px; background: var(--layer-02); color: var(--text-primary);
+               border: none; border-bottom: 1px solid var(--border-strong); border-radius: 0; }
+dialog input:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+dialog menu { display: flex; justify-content: flex-end; padding: 0; margin: 24px -16px 0; }
+dialog menu button { width: 50%; height: 64px; padding: 14px 16px; display: flex; align-items: flex-start;
+                     font-size: 14px; border: none; border-radius: 0;
+                     background: var(--interactive); color: #fff; }
+dialog menu button:hover { background: var(--interactive-hover); }

@@ -105,13 +105,38 @@ function isOverloaded(error) {
   return /\b503\b|UNAVAILABLE|high demand/i.test(String(error || ''));
 }
 
-// Una petición = { el: burbuja, timer: cuenta regresiva, ctrl: AbortController del intento, cancelled }
-function cancelRetry(req) {
+// Memoria de la conversación: los últimos turnos viajan al backend en `history`
+// ([{ role: 'user' | 'model', text }], el formato de roles de Gemini). Vive solo en memoria:
+// se pierde al recargar y se vacía con "Nueva conversación". Solo entran respuestas exitosas.
+var TURNS_MAX = 10; // 5 idas y vueltas: suficiente contexto sin gastar mucha cuota
+var turns = [];
+var active = []; // peticiones en curso, para cortarlas al empezar una conversación nueva
+
+// Una petición = { el: burbuja, history, timer: cuenta regresiva, ctrl: AbortController, cancelled }
+function stopReq(req) {
   req.cancelled = true;
   clearTimeout(req.timer);
   if (req.ctrl) req.ctrl.abort();
+  finish(req);
+}
+
+function finish(req) {
+  var i = active.indexOf(req);
+  if (i >= 0) active.splice(i, 1);
+}
+
+function cancelRetry(req) {
+  stopReq(req);
   setDone(req.el, 'Reintento cancelado.');
 }
+
+document.getElementById('newBtn').onclick = function () {
+  active.slice().forEach(stopReq);
+  turns = [];
+  chat.textContent = '';
+  bubble('Nueva conversación', 'sys');
+  msg.focus();
+};
 
 function waitAndRetry(c, text, req, attempt) {
   var left = RETRY_SECONDS;
@@ -135,7 +160,7 @@ function send(c, text, req, attempt) {
     method: 'POST',
     redirect: 'follow', // Apps Script responde con un 302 a googleusercontent; hay que seguirlo
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // simple request: evita preflight CORS
-    body: JSON.stringify({ token: c.token, message: text }),
+    body: JSON.stringify({ token: c.token, message: text, history: req.history }),
     signal: req.ctrl ? req.ctrl.signal : undefined
   })
   .then(function (r) {
@@ -149,11 +174,17 @@ function send(c, text, req, attempt) {
   .then(function (data) {
     if (req.cancelled) return;
     if (data.error && isOverloaded(data.error)) { waitAndRetry(c, text, req, attempt); return; }
+    finish(req);
     setDone(req.el, data.error ? ('Error: ' + data.error) : data.answer);
+    if (!data.error && typeof data.answer === 'string') {
+      turns.push({ role: 'user', text: text }, { role: 'model', text: data.answer });
+      if (turns.length > TURNS_MAX) turns.splice(0, turns.length - TURNS_MAX);
+    }
     if (data.saved) bubble('💾 ' + data.saved.status + ' ' + data.saved.file, 'sys');
   })
   .catch(function (err) {
     if (req.cancelled) return; // el abort() de Cancelar también cae aquí
+    finish(req);
     setDone(req.el, 'No se pudo conectar: ' + err.message);
   });
 }
@@ -167,7 +198,9 @@ form.addEventListener('submit', function (e) {
   bubble(text, 'user');
   remember(text);
   msg.value = '';
-  send(c, text, { el: bubble('', 'bot'), timer: null, ctrl: null, cancelled: false }, 1);
+  var req = { el: bubble('', 'bot'), history: turns.slice(), timer: null, ctrl: null, cancelled: false };
+  active.push(req);
+  send(c, text, req, 1);
 });
 
 if ('serviceWorker' in navigator) {

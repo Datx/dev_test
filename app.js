@@ -63,14 +63,32 @@ msg.addEventListener('keydown', function (e) {
   }
 });
 
-// Burbuja de respuesta en curso: spinner + texto de estado
-function setPending(el, text) {
-  el.classList.add('pending');
-  el.textContent = '';
-  var s = document.createElement('span');
-  s.className = 'spinner';
-  el.appendChild(s);
-  el.appendChild(document.createTextNode(text));
+// Burbuja de respuesta en curso: spinner + texto de estado (+ botón Cancelar si se pasa onCancel).
+// Si la burbuja ya está en curso solo se cambia el texto, para no recrear el botón cada segundo
+// (un toque que cae justo cuando se recrea se perdería).
+function setPending(el, text, onCancel) {
+  if (!el.classList.contains('pending')) {
+    el.classList.add('pending');
+    el.textContent = '';
+    var s = document.createElement('span');
+    s.className = 'spinner';
+    var t = document.createElement('span');
+    t.className = 'status';
+    el.appendChild(s);
+    el.appendChild(t);
+  }
+  el.querySelector('.status').textContent = text;
+  var b = el.querySelector('.cancel');
+  if (onCancel && !b) {
+    b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cancel';
+    b.textContent = 'Cancelar';
+    b.onclick = onCancel;
+    el.appendChild(b);
+  } else if (!onCancel && b) {
+    b.remove();
+  }
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -87,24 +105,38 @@ function isOverloaded(error) {
   return /\b503\b|UNAVAILABLE|high demand/i.test(String(error || ''));
 }
 
-function waitAndRetry(c, text, pending, attempt) {
+// Una petición = { el: burbuja, timer: cuenta regresiva, ctrl: AbortController del intento, cancelled }
+function cancelRetry(req) {
+  req.cancelled = true;
+  clearTimeout(req.timer);
+  if (req.ctrl) req.ctrl.abort();
+  setDone(req.el, 'Reintento cancelado.');
+}
+
+function waitAndRetry(c, text, req, attempt) {
   var left = RETRY_SECONDS;
   (function tick() {
-    if (left === 0) { send(c, text, pending, attempt + 1); return; }
-    setPending(pending, 'Modelo saturado (503). Reintento ' + attempt + ' en ' + left + ' s…');
+    if (req.cancelled) return;
+    if (left === 0) { send(c, text, req, attempt + 1); return; }
+    setPending(req.el, 'Modelo saturado (503). Reintento ' + attempt + ' en ' + left + ' s…',
+               function () { cancelRetry(req); });
     left--;
-    setTimeout(tick, 1000);
+    req.timer = setTimeout(tick, 1000);
   })();
 }
 
-function send(c, text, pending, attempt) {
-  setPending(pending, attempt > 1 ? 'Reintentando (intento ' + attempt + ')…' : 'Pensando…');
+function send(c, text, req, attempt) {
+  // El botón Cancelar aparece desde el primer reintento (en el primer intento no hay nada que cortar).
+  setPending(req.el, attempt > 1 ? 'Reintentando (intento ' + attempt + ')…' : 'Pensando…',
+             attempt > 1 ? function () { cancelRetry(req); } : null);
+  req.ctrl = window.AbortController ? new AbortController() : null;
 
   fetch(c.url, {
     method: 'POST',
     redirect: 'follow', // Apps Script responde con un 302 a googleusercontent; hay que seguirlo
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // simple request: evita preflight CORS
-    body: JSON.stringify({ token: c.token, message: text })
+    body: JSON.stringify({ token: c.token, message: text }),
+    signal: req.ctrl ? req.ctrl.signal : undefined
   })
   .then(function (r) {
     return r.text().then(function (body) {
@@ -115,11 +147,15 @@ function send(c, text, pending, attempt) {
     });
   })
   .then(function (data) {
-    if (data.error && isOverloaded(data.error)) { waitAndRetry(c, text, pending, attempt); return; }
-    setDone(pending, data.error ? ('Error: ' + data.error) : data.answer);
+    if (req.cancelled) return;
+    if (data.error && isOverloaded(data.error)) { waitAndRetry(c, text, req, attempt); return; }
+    setDone(req.el, data.error ? ('Error: ' + data.error) : data.answer);
     if (data.saved) bubble('💾 ' + data.saved.status + ' ' + data.saved.file, 'sys');
   })
-  .catch(function (err) { setDone(pending, 'No se pudo conectar: ' + err.message); });
+  .catch(function (err) {
+    if (req.cancelled) return; // el abort() de Cancelar también cae aquí
+    setDone(req.el, 'No se pudo conectar: ' + err.message);
+  });
 }
 
 form.addEventListener('submit', function (e) {
@@ -131,7 +167,7 @@ form.addEventListener('submit', function (e) {
   bubble(text, 'user');
   remember(text);
   msg.value = '';
-  send(c, text, bubble('', 'bot'), 1);
+  send(c, text, { el: bubble('', 'bot'), timer: null, ctrl: null, cancelled: false }, 1);
 });
 
 if ('serviceWorker' in navigator) {

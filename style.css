@@ -51,7 +51,7 @@ header button:active { background: var(--layer-02); }
 /* Barra de entrada: campo Carbon (fondo de capa + borde inferior) y botón primario cuadrado */
 #form { flex: none; display: flex; background: var(--layer-01); border-top: 1px solid var(--border-subtle);
         padding-bottom: env(safe-area-inset-bottom); }
-#msg { flex: 1; min-width: 0; height: 48px; padding: 0 16px; font: inherit; font-size: 16px;
+#msg { flex: 1; min-width: 0; height: 48px; padding: 0 16px; font: inherit; font-size: 14px; /* app usada en Android; en iOS <16px haría zoom al enfocar */
        background: var(--layer-01); color: var(--text-primary);
        border: none; border-bottom: 1px solid var(--border-strong); border-radius: 0; }
 #msg::placeholder { color: var(--text-placeholder); }
